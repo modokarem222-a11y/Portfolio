@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mohamed Karem — Web Developer</title>
+<meta name="description" content="Mohamed Karem is a web developer creating modern, responsive websites and digital experiences.">
+<meta name="theme-color" content="#0b0d10">
+<meta property="og:title" content="Mohamed Karem — Web Developer">
+<meta property="og:description" content="Modern websites, built to make an impact.">
+<meta property="og:image" content="https://d2ol7oe51mr4n9.cloudfront.net/user_3Ls5KLtRvBx3rPJI0vPGP2rTYmF/d0cf361e-f941-4875-a94a-9d9d530fcc95.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="still-1.jpg">
+<link rel="stylesheet" href="site.css">
+<script>window.__hfAuthOrigin="https://auth.higgsfield.app";// Notifications only: browser permissions and iframe policies enforce access.
+(function () {
+  try {
+    if (window.__hfAccessPatched || window.parent === window) return;
+    window.__hfAccessPatched = true;
+    var viewerOrigin = null;
+    var pending = [];
+    var reported = {};
+    function flush() {
+      if (!viewerOrigin || !pending.length) return;
+      window.parent.postMessage({
+        source: "hf-app-permissions",
+        type: "permission-request",
+        capabilities: pending.slice()
+      }, viewerOrigin);
+      pending = [];
+    }
+    function report(capabilities) {
+      capabilities.forEach(function (capability) {
+        if (!reported[capability]) {
+          reported[capability] = true;
+          pending.push(capability);
+        }
+      });
+      flush();
+    }
+    window.addEventListener("message", function (event) {
+      if (event.source !== window.parent || !/^https?:\/\//.test(event.origin)) return;
+      if (!event.data || event.data.source !== "hf-app-permissions" || event.data.type !== "init") return;
+      viewerOrigin = event.origin;
+      try { flush(); } catch (error) { /* Delivery is best-effort. */ }
+    });
+    function wrap(owner, method, capabilities) {
+      // One unavailable or read-only API must not prevent other wrappers installing.
+      try {
+        if (!owner || typeof owner[method] !== "function") return;
+        var original = owner[method];
+        owner[method] = function () {
+          try {
+            report(typeof capabilities === "function" ? capabilities(arguments) : capabilities);
+          } catch (error) { /* Preserve native results even if reporting fails. */ }
+          return original.apply(this, arguments);
+        };
+      } catch (error) { /* Some browsers expose non-writable methods. */ }
+    }
+    function mediaCapabilities(args) {
+      var constraints = args[0];
+      var capabilities = [];
+      if (constraints && constraints.video) capabilities.push("camera");
+      if (constraints && constraints.audio) capabilities.push("microphone");
+      return capabilities;
+    }
+    wrap(navigator.mediaDevices, "getUserMedia", mediaCapabilities);
+    ["getUserMedia", "webkitGetUserMedia", "mozGetUserMedia"].forEach(function (method) {
+      wrap(navigator, method, mediaCapabilities);
+    });
+    wrap(navigator.mediaDevices, "getDisplayMedia", ["screen"]);
+    wrap(navigator.mediaDevices, "enumerateDevices", ["media-devices"]);
+    wrap(navigator.mediaDevices, "selectAudioOutput", ["speakers"]);
+    ["getCurrentPosition", "watchPosition"].forEach(function (method) {
+      wrap(navigator.geolocation, method, ["location"]);
+    });
+    ["read", "readText"].forEach(function (method) {
+      wrap(navigator.clipboard, method, ["clipboard-read"]);
+    });
+    ["write", "writeText"].forEach(function (method) {
+      wrap(navigator.clipboard, method, ["clipboard-write"]);
+    });
+    wrap(window.Notification, "requestPermission", ["notifications"]);
+    wrap(window.PushManager && window.PushManager.prototype, "subscribe", ["notifications"]);
+    wrap(navigator.bluetooth, "requestDevice", ["bluetooth"]);
+    wrap(navigator.usb, "requestDevice", ["usb"]);
+    wrap(navigator.serial, "requestPort", ["serial"]);
+    wrap(navigator.hid, "requestDevice", ["hid"]);
+    wrap(navigator, "requestMIDIAccess", ["midi"]);
+    ["showOpenFilePicker", "showSaveFilePicker", "showDirectoryPicker"].forEach(function (method) {
+      wrap(window, method, ["files"]);
+    });
+    wrap(window.FileSystemHandle && window.FileSystemHandle.prototype, "requestPermission", ["files"]);
+    wrap(window.Element && window.Element.prototype, "requestFullscreen", ["fullscreen"]);
+    wrap(window.Element && window.Element.prototype, "requestPointerLock", ["pointer-lock"]);
+    wrap(navigator.wakeLock, "request", ["wake-lock"]);
+    wrap(navigator.storage, "persist", ["persistent-storage"]);
+    wrap(navigator.xr, "requestSession", ["xr"]);
+    wrap(window.DeviceSmooth interactionsEvent, "requestPermission", ["motion"]);
+    wrap(window.DeviceOrientationEvent, "requestPermission", ["motion"]);
+    wrap(window.Sensor && window.Sensor.prototype, "start", ["sensors"]);
+    wrap(window.Document && window.Document.prototype, "requestStorageAccess", ["storage-access"]);
+    wrap(window.Document && window.Document.prototype, "requestStorageAccessFor", ["storage-access"]);
+  } catch (error) {
+    // Instrumentation must not prevent the rest of the SDK loading.
+  }
+})();
+
+/**
+ * Approval client SDK — the browser half of the approval flow (paired with
+ * approve.html), injected into every app page. A real file, imported as text and
+ * bundled at deploy (see injected-sdk.ts + the router wrangler). Runs in the
+ * untrusted app page: plain ES5, idempotent (window.__hfPatched), fully
+ * try/catch-wrapped, installed inline+synchronous at <head> so it's present
+ * before any app code runs.
+ *
+ * The app calls requestGeneration or requestGenerationBatch on Generate.
+ * Approve returns a single-use intent per job for the SDK confirmation_token.
+ * Cancel rejects with an AbortError.
+ * Enforcement is entirely server-side: the outbound spend gate 403s any
+ * POST /jobs/submit that doesn't carry a matching minted approval (see
+ * outbound-worker/src/spend-gate.ts), so an app that skips the call gets a
+ * self-describing failed submit, never a silent spend. This SDK never inspects
+ * request bodies and never opens a modal on its own.
+ */
+(function () {
+  try {
+    if (window.__hfPatched) return;
+    window.__hfPatched = true;
+    var of = window.fetch;
+    if (typeof of !== "function") return;
+    // Approval surface origin (auth.<zone>, serving the consent page at
+    // /approve). Preferred source: the origin the router stamps ahead of this
+    // script (injected-sdk.ts) — apps can be served on CUSTOM DOMAINS, where
+    // deriving from the page host would fabricate a non-existent
+    // auth.<customdomain>. Host derivation stays as the fallback for stale
+    // cached HTML that predates the stamp.
+    var APPROVE =
+      typeof window.__hfAuthOrigin === "string" && window.__hfAuthOrigin.indexOf("https://") === 0
+        ? window.__hfAuthOrigin
+        : "https://auth." + location.host.split(".").slice(1).join(".");
+    window.__hfFetches = window.__hfFetches || [];
+
+    // Single-flight: at most ONE approval modal at a time. A fast double-click (or
+    // an app firing two requests) would otherwise open a second scrim+iframe stacked
+    // on the first — so a second approve() while one is open returns the in-flight
+    // promise instead of opening another modal.
+    var openModal = null;
+    var openBatch = false;
+
+    // The modal is a cross-origin iframe of auth.<zone>/approve: the app cannot
+    // read or script it, and WHO may frame the page is pinned server-side by its
+    // frame-ancestors. The page itself obtains the authoritative price from fnf
+    // before enabling Generate; app-supplied display prices are intentionally
+    // ignored. The app DOM can still restyle, shrink or overlay this iframe, and
+    // job binding does NOT cover that (a hidden but genuine click on the app's
+    // own job is still a click): the page defends itself — Generate arms only
+    // after a delay and only while the browser vouches that the card is visible
+    // and unoccluded (IntersectionObserver v2); otherwise the commit moves to a
+    // top-level popup the app cannot overlay. See approve-ui/src/redress.ts.
+    function approve(request) {
+      var jobs = request.jobs;
+      if (openModal) {
+        if (jobs || openBatch) return Promise.reject(new Error("hf: approval already pending"));
+        return openModal;
+      }
+      openBatch = Boolean(jobs);
+      openModal = new Promise(function (resolve, reject) {
+        var grant = null;
+        var ready = false;
+        var done = false;
+        var openedAt = Date.now();
+
+        // Three parent layers so the iframe body can stay fully TRANSPARENT and
+        // still show no white edge:
+        //  - scrim: full-screen div carrying the blur (backdrop-filter samples the
+        //    real app behind it) + a dark tint.
+        //  - wrap: a rounded, overflow:hidden div that CLIPS the iframe. The iframe
+        //    overlaps the backdrop-filter scrim, so Chromium backs its layer
+        //    opaquely; the iframe's OWN border-radius doesn't reliably clip that
+        //    layer (leaving white corners), but a parent clip does. So the corners
+        //    outside the radius are clipped away → the blurred scrim shows through,
+        //    no white ring.
+        //  - frame: the iframe, fully transparent, filling wrap. Its page paints
+        //    only the card (edge-to-edge, no radius — wrap provides the rounding).
+        var scrim = document.createElement("div");
+        scrim.style.cssText =
+          "position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,0.28);" +
+          "-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)";
+        var wrap = document.createElement("div");
+        // opacity:0 until the page reports its height so the modal fades in at its
+        // final size (no empty-frame flash, no height re-center / layout shift).
+        // Round with clip-path (not just border-radius + overflow): clip-path is
+        // applied in the COMPOSITOR, so it clips the cross-origin iframe's own
+        // layer edge cleanly. border-radius/overflow only clip the shape and leave
+        // the iframe's opaque WHITE base fringing at the rounded corners (the white
+        // peek). background = card color as a second line of defense. Both the wrap
+        // and the iframe carry the clip; keep 24px in sync with the card radius.
+        wrap.style.cssText =
+          "position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);" +
+          "width:min(400px,calc(100vw - 32px));height:188px;border-radius:24px;overflow:hidden;" +
+          "-webkit-clip-path:inset(0 round 24px);clip-path:inset(0 round 24px);" +
+          "background:#23262a;opacity:0;transition:opacity 0.12s ease;z-index:2147483647";
+        var frame = document.createElement("iframe");
+        // referrerPolicy="origin": the page's frame-ancestors admits a registered
+        // CUSTOM DOMAIN only when this origin arrives as the Referer (approve.ts).
+        frame.referrerPolicy = "origin";
+        frame.src = APPROVE + "/approve";
+        frame.allowTransparency = "true";
+        frame.style.cssText =
+          "display:block;width:100%;height:100%;border:0;border-radius:24px;" +
+          "-webkit-clip-path:inset(0 round 24px);clip-path:inset(0 round 24px);background:#23262a";
+        wrap.appendChild(frame);
+        var revealTimer = null;
+
+        function cleanup() {
+          if (done) return;
+          done = true;
+          clearTimeout(revealTimer);
+          window.removeEventListener("message", onMessage);
+          document.removeEventListener("keydown", onKey, true);
+          wrap.remove();
+          scrim.remove();
+        }
+
+        function beacon(outcome) {
+          if (!grant) return;
+          try {
+            var payload = JSON.stringify({
+              grant: grant,
+              outcome: outcome,
+              ms_open: Date.now() - openedAt,
+            });
+            var url = APPROVE + "/approve/outcome";
+            if (navigator.sendBeacon) {
+              navigator.sendBeacon(url, new Blob([payload], { type: "text/plain" }));
+            } else {
+              of(url, { method: "POST", body: payload, mode: "no-cors", keepalive: true }).catch(
+                function () {},
+              );
+            }
+          } catch (e) {}
+        }
+
+        // Dismiss = the same "denied" path as the modal's Cancel button, so the
+        // caller turns it into an AbortError (a cancel, not a failure).
+        function dismiss() {
+          if (done) return;
+          cleanup();
+          beacon("denied");
+          var error = new Error("hf: denied");
+          error.hfReason = "denied";
+          reject(error);
+        }
+
+        function onKey(event) {
+          if (event.key === "Escape" || event.keyCode === 27) dismiss();
+        }
+
+        function sendRequest() {
+          if (!ready || !grant || done) return;
+          frame.contentWindow.postMessage(
+            Object.assign({ source: "hf-approve", type: "request", grant: grant }, request),
+            APPROVE,
+          );
+        }
+
+        function onMessage(event) {
+          if (event.origin !== APPROVE || event.source !== frame.contentWindow) return;
+          var data = event.data || {};
+          if (data.source !== "hf-approve") return;
+          // Size the clip wrapper to the page's reported card height, and reveal
+          // ONLY once sized — modal fades in at its final height (no shift/flash).
+          if (typeof data.h === "number" && data.h > 0) {
+            wrap.style.height = data.h + "px";
+            clearTimeout(revealTimer);
+            wrap.style.opacity = "1";
+          }
+          if (data.type === "ready") {
+            ready = true;
+            sendRequest();
+            return;
+          }
+          if (data.type === "pending") {
+            // The decision moved to a top-level consent window (the iframe
+            // relays its verdict and reports a closed popup as "denied"). Keep
+            // the iframe alive for it: tearing it down on the 300 s deadline
+            // orphans the popup — Cancel/Generate there could reach nobody.
+            clearTimeout(deadline);
+            deadline = setTimeout(onDeadline, 600000);
+            return;
+          }
+          if (data.type !== "result") return;
+          cleanup();
+          if (data.ok && jobs && Array.isArray(data.intentIds) &&
+              data.intentIds.length === jobs.length &&
+              data.intentIds.every(function (id) { return typeof id === "string" && id.length > 0; }) &&
+              new Set(data.intentIds).size === jobs.length) {
+            resolve(data.intentIds);
+            return;
+          }
+          if (data.ok && !jobs && typeof data.intentId === "string") {
+            resolve(data.intentId);
+            return;
+          }
+          beacon("denied");
+          var reason = data.reason || (data.ok ? "invalid approval result" : "denied");
+          var error = new Error("hf: " + reason);
+          error.hfReason = reason;
+          reject(error);
+        }
+
+        window.addEventListener("message", onMessage);
+        // Close on background (scrim) click and on Escape. The scrim sits behind
+        // the card (wrap), so a click on it is a click OUTSIDE the modal. Escape
+        // is captured on the parent; the page also handles Escape when focus is
+        // inside the iframe (see approve-ui).
+        scrim.addEventListener("click", dismiss);
+        document.addEventListener("keydown", onKey, true);
+        document.documentElement.appendChild(scrim);
+        document.documentElement.appendChild(wrap);
+        // Fallback: reveal at the default height if the page never reports its
+        // size, so the modal is never stuck hidden.
+        revealTimer = setTimeout(function () {
+          wrap.style.opacity = "1";
+        }, 500);
+
+        of("/__auth/approval-grant", { method: "POST" })
+          .then(function (r) {
+            return r
+              .json()
+              .catch(function () {
+                return {};
+              })
+              .then(function (b) {
+                return { s: r.status, b: b };
+              });
+          })
+          .then(function (x) {
+            if (!x.b || !x.b.grant) {
+              cleanup();
+              reject(
+                new Error(
+                  x.s === 401 ? "hf: not signed in" : "hf: approval unavailable (" + x.s + ")",
+                ),
+              );
+              return;
+            }
+            grant = x.b.grant;
+            sendRequest();
+          })
+          .catch(function (error) {
+            cleanup();
+            reject(error);
+          });
+
+        function onDeadline() {
+          if (done) return;
+          cleanup();
+          beacon("timeout");
+          reject(new Error("hf: approval timeout"));
+        }
+        // Matches the approval window: grant, session and quote all live 300 s.
+        var deadline = setTimeout(onDeadline, 300000);
+      });
+      // Release the single-flight lock once this approval settles, so the next
+      // genuine generation can open a fresh modal.
+      var release = function () {
+        openModal = null;
+      };
+      openModal.then(release, release);
+      return openModal;
+    }
+
+    // Observability-only fetch patch: request log for debugging (__hfFetches +
+    // console). No interception, no body inspection, no classification — the
+    // approval flow is driven solely by window.hf.requestGeneration.
+    window.fetch = function (input, init) {
+      try {
+        var url = typeof input === "string" ? input : (input && input.url) || String(input);
+        var method = (init && init.method) || (input && input.method) || "GET";
+        window.__hfFetches.push({ url: url, method: method, ts: Date.now() });
+        console.log("[hf-fetch]", method, url);
+      } catch (e) {}
+      return of.apply(this, arguments);
+    };
+
+    // Public SDK. The app contract (see the builder instructions and
+    // docs/generation-approval): call this on the Generate action with the SDK
+    // WIRE shape of the exact submission (wire.jobSetType + wire.params — the
+    // approval is bound server-side to the hash of {job_set_type, params} of the
+    // actual submit body), thread the resolved intent id to the server as the
+    // confirmation token, and render a cancel quietly. opts.credits is an
+    // optional display-only estimate shown in the modal. The id is a token:
+    // never logged here, and apps must not log it either.
+    window.hf = {
+      requestGeneration: function (model, params, opts) {
+        // Fail fast on a bad job identity, BEFORE any UI. The approve page
+        // (protocol.ts) silently ignores a request whose job_set_type isn't a
+        // non-empty string or whose params don't survive structured clone —
+        // which would leave the modal stuck on "Waiting for the app…" with no
+        // way to reply. A typed rejection shows the app its own bug instead.
+        if (typeof model !== "string" || !model) {
+          return Promise.reject(
+            new TypeError("hf: requestGeneration(model, params) — model must be a non-empty string"),
+          );
+        }
+        if (opts !== undefined && opts !== null && typeof opts !== "object") {
+          return Promise.reject(new TypeError("hf: requestGeneration opts must be an object"));
+        }
+        var isV2 = Boolean(opts && opts.apiVersion === "v2");
+        if (opts && opts.apiVersion !== undefined && opts.apiVersion !== "v2") {
+          return Promise.reject(new TypeError("hf: unsupported apiVersion"));
+        }
+        if (typeof structuredClone === "function") {
+          try {
+            structuredClone(params);
+          } catch (e) {
+            return Promise.reject(
+              new TypeError("hf: requestGeneration params must be structured-cloneable (plain JSON)"),
+            );
+          }
+        }
+        var job = isV2
+          ? { api_version: "v2", job_set_type: model, params: params }
+          : { job_set_type: model, params: params };
+        return approve(isV2 ? { api_version: "v2", job: job } : { job: job }).then(
+          function (id) {
+            console.log("[hf] approved");
+            return id;
+          },
+          // Cancel → AbortError, per the app contract ("render a quiet cancelled
+          // state"). Other failures (not signed in, unavailable, timeout) bubble
+          // as-is — those ARE failures.
+          function (e) {
+            if (e && e.hfReason === "denied") {
+              console.log("[hf] cancelled");
+              throw new DOMException("Generation cancelled", "AbortError");
+            }
+            throw e;
+          },
+        );
+      },
+      requestGenerationBatch: function (jobs, opts) {
+        if (!Array.isArray(jobs) || jobs.length === 0 || jobs.length > 36) {
+          return Promise.reject(new TypeError("hf: requestGenerationBatch requires 1–36 jobs"));
+        }
+        if (opts !== undefined && opts !== null && typeof opts !== "object") {
+          return Promise.reject(new TypeError("hf: requestGenerationBatch opts must be an object"));
+        }
+        if (opts && opts.apiVersion !== undefined && opts.apiVersion !== "v2") {
+          return Promise.reject(new TypeError("hf: unsupported apiVersion"));
+        }
+        var batchIsV2 = Boolean(opts && opts.apiVersion === "v2");
+        var snapshot;
+        try {
+          // Snapshot before iframe/grant loading so later app mutations cannot change the quote.
+          snapshot = JSON.parse(JSON.stringify(jobs.map(function (job) {
+            var itemVersion = job && job.api_version !== undefined ? job.api_version : (batchIsV2 ? "v2" : undefined);
+            if (itemVersion !== undefined && itemVersion !== "v2") throw new TypeError();
+            return itemVersion === "v2"
+              ? { api_version: "v2", job_set_type: job.job_set_type, params: job.params }
+              : { job_set_type: job.job_set_type, params: job.params };
+          })));
+          if (!snapshot.every(function (job) {
+            return job && typeof job.job_set_type === "string" && job.job_set_type &&
+              job.params && typeof job.params === "object" && !Array.isArray(job.params) &&
+              job.api_version === snapshot[0].api_version;
+          })) throw new TypeError();
+        } catch (e) {
+          return Promise.reject(new TypeError("hf: requestGenerationBatch requires JSON job_set_type and params"));
+        }
+        return approve(
+          snapshot[0].api_version === "v2"
+            ? { api_version: "v2", jobs: snapshot }
+            : { jobs: snapshot },
+        ).catch(function (e) {
+          if (e && e.hfReason === "denied") {
+            throw new DOMException("Generation cancelled", "AbortError");
+          }
+          throw e;
+        });
+      },
+    };
+  } catch (e) {}
+})();
+</script></head>
+<body>
+
+<!-- ============================== LOADER ============================== -->
+<div id="loader" aria-live="polite">
+  <div class="ld-card">
+    <div class="ld-file"><span class="ld-icon" aria-hidden="true"></span>Mohamed Karem<span class="ld-ext">.fig</span></div>
+    <div class="ld-bar"><i id="ldFill"></i></div>
+    <div class="ld-row"><span id="ldText">Loading portfolio…</span><span id="ldPct">0%</span></div>
+  </div>
+</div>
+
+<!-- ============================== TOP BAR ============================== -->
+<header id="topbar">
+  <a class="brand" href="#top" data-jump="top" aria-label="Mohamed Karem — back to start">
+    <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="brand-name">Mohamed Karem</span>
+    <span class="brand-sub">/ Web Developer</span>
+  </a>
+  <nav class="tabs" aria-label="Sections">
+    <a href="#top" data-jump="top">Film</a>
+    <a href="#about" data-jump="about">About</a>
+    <a href="#work" data-jump="work">Work</a>
+    <a href="#skills" data-jump="skills">Skills</a>
+    <a href="#contact" data-jump="contact">Contact</a>
+  </nav>
+  <div class="tb-right">
+    <button id="soundBtn" class="sound" aria-pressed="false" aria-label="Turn score on">
+      <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span class="sound-txt">Score <b>off</b></span>
+    </button>
+    <a class="btn-hire" href="#contact" data-jump="contact">Hire Mohamed</a>
+  </div>
+</header>
+
+<main id="top">
+<!-- ============================== THE FILM ============================== -->
+<section id="film" aria-label="Mohamed Karem — web developer portfolio">
+  <div id="stage">
+    <img id="poster" src="still-1.jpg" alt="Mohamed Karem working on a web project">
+    <div id="vids"></div>
+    <div class="grade" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+
+    <!-- Figma frame label (top-left of the 'canvas') -->
+    <div class="frame-label" data-film-hud>
+      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 0v12M9 0v12M0 3h12M0 9h12" stroke="currentColor" stroke-width="1.2" fill="none"/></svg>
+      <span>Step <b id="frameIdx">01</b></span><span class="fl-sep">—</span><span id="frameName">Project Brief</span>
+      <span class="fl-dim">1920 × 1080</span>
+    </div>
+
+    <!-- per-scene copy, each wrapped in a Figma selection box -->
+    <div id="copies" data-film-hud></div>
+
+    <!-- Portfolio cursor + comment -->
+    <div id="mcursor" aria-hidden="true">
+      <svg viewBox="0 0 16 20"><path d="M1 1l13 7.2-6 1.6L5 18z" fill="#14ae5c" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/></svg>
+      <span class="mc-tag">Mohamed</span>
+      <span class="mc-bubble" id="mcBubble"></span>
+    </div>
+
+    <!-- the prototype noodle = the scroll bar -->
+    <div id="rail" data-film-hud aria-label="Prototype flow — scroll position">
+      <div class="rail-line"><i id="railFill"></i></div>
+      <div id="railNodes"></div>
+      <div id="railHead"><span class="rh-dot"></span><span class="rh-label" id="railLabel"></span></div>
+    </div>
+
+    <div id="finale">
+      <p class="fin-eyebrow">Portfolio · Selected work</p>
+      <h2 class="fin-title">Your next <em>website.</em></h2>
+      <div class="fin-cta"><a class="btn-hire big" href="#contact" data-jump="contact">Hire Mohamed →</a><a class="btn-ghost" href="#work" data-jump="work">View projects</a></div>
+    </div>
+
+    <div id="hint" data-film-hud><span>Scroll to explore the process</span><i></i></div>
+  </div>
+</section>
+
+<!-- ============================== CANVAS SECTIONS ============================== -->
+<div class="canvas">
+
+  <!-- ABOUT -->
+  <section id="about" class="fig-frame reveal">
+    <div class="ff-label"><span class="ff-hash">#</span>About — Mohamed Karem</div>
+    <div class="about-grid">
+      <figure class="about-photo sel">
+        <img src="portrait.jpg" alt="Portrait of Mohamed Karem" loading="lazy">
+        <span class="h tl"></span><span class="h tr"></span><span class="h bl"></span><span class="h br"></span>
+        <figcaption class="dim">Mohamed Karem · Web Developer</figcaption>
+      </figure>
+      <div class="about-copy">
+        <p class="eyebrow"><span class="dot-live"></span>Available for web development projects</p>
+        <h2 class="display">I'm Mohamed.<br><em>I build for the web.</em></h2>
+        <p class="lede">A web developer focused on building fast, responsive websites that look sharp and feel effortless to use.</p>
+        <p>I turn ideas into polished digital experiences, from landing pages and online stores to interactive web applications. I care about clean code, thoughtful details and reliable performance across devices.</p>
+        <dl class="stats">
+          <div><dt>5+</dt><dd>years building for the web</dd></div>
+          <div><dt>30+</dt><dd>web projects delivered</dd></div>
+          <div><dt>4.9★</dt><dd>happy client rating</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- WORK -->
+  <section id="work" class="fig-frame reveal">
+    <div class="ff-label"><span class="ff-hash">#</span>Featured websites — selected projects</div>
+    <div class="work-grid" id="workGrid"></div>
+  </section>
+
+  <!-- SKILLS -->
+  <section id="skills" class="fig-frame reveal">
+    <div class="ff-label"><span class="ff-hash">#</span>Skills — web development</div>
+    <div class="skills-grid">
+      <div class="panel">
+        <h3 class="panel-h">Web development <span>from idea to launch</span></h3>
+        <ol class="process" id="processList"></ol>
+      </div>
+      <div class="panel">
+        <h3 class="panel-h">Core skills <span>what I bring</span></h3>
+        <ul class="chips">
+          <li>HTML</li><li>CSS</li><li>JavaScript</li><li>Responsive design</li>
+          <li>React</li><li>Next.js</li><li>TypeScript</li><li>Accessible interfaces</li>
+          <li>Frontend development</li><li>UI implementation</li><li>Performance</li><li>SEO foundations</li>
+          <li>API integration</li><li>Cross-browser support</li><li>Landing pages</li><li>Git &amp; deployment</li>
+        </ul>
+        <h3 class="panel-h">Tools <span>assets panel</span></h3>
+        <ul class="tools">
+          <li><b>Visual Studio Code</b><span>development</span></li>
+          <li><b>React</b><span>user interfaces</span></li>
+          <li><b>Next.js</b><span>web applications</span></li>
+          <li><b>Git</b><span>version control</span></li>
+          <li><b>Chrome DevTools</b><span>debugging</span></li>
+          <li><b>Figma</b><span>design reference</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTACT -->
+  <section id="contact" class="fig-frame contact reveal">
+    <div class="ff-label"><span class="ff-hash">#</span>Contact — let’s build your next website</div>
+    <div class="contact-inner">
+      <p class="eyebrow">Let's build something great.</p>
+      <h2 class="mega">Let's build<em>.</em></h2>
+      <p class="lede">Have a website idea or project in mind? Tell me what you need, and let's make it happen.</p>
+      <div class="cta-row">
+        <a class="btn-mega" href="mailto:modkarm463@gmail.com?subject=Web%20project%20for%20Mohamed%20Karem">
+          <span class="vault-dial" aria-hidden="true"><i></i></span>
+          <span>Hire Mohamed</span>
+          <span class="arrow" aria-hidden="true">→</span>
+        </a>
+        <button class="btn-copy" id="copyEmail" data-email="modkarm463@gmail.com"><span>modkarm463@gmail.com</span><em>Copy</em></button>
+      </div>
+      <ul class="socials">
+        <li><a href="https://web.facebook.com/mohamed.karem.540482?locale=ar_AR" target="_blank" rel="noopener noreferrer">Facebook</a></li>
+        <li><a href="https://www.instagram.com/mohamed_karem_21/?hl=ar" target="_blank" rel="noopener noreferrer">Instagram</a></li>
+        <li><a href="https://www.linkedin.com/in/mody-karm-089184332/" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
+        <li><a href="https://wa.me/201140351196" target="_blank" rel="noopener noreferrer">WhatsApp · 01140351196</a></li>
+      </ul>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <span>© 2026 Mohamed Karem · Cairo, Egypt</span>
+    <span>Designed and developed with care.</span>
+    <a href="#top" data-jump="top">Back to top ↑</a>
+  </footer>
+</div>
+</main>
+
+<div id="youCursor" aria-hidden="true"><span>You · client</span></div>
+<audio id="score" src="score.mp3" loop preload="none"></audio>
+
+<script>
+/* ---------------------------------------------------------------------------
+   CONTENT — edit freely. PLACEHOLDERS to replace before launch are marked ⚑.
+   ------------------------------------------------------------------------- */
+window.HAMADA_FILM = {
+  clips: [1,2,3,4,5,6,7].map(n => `video-${n}.mp4`),
+  clipsLite: [1,2,3,4,5,6,7].map(n => `video-${n}.mp4`),
+  clipScroll: [1.9, 1.9, 1.9, 1.9, 1.9, 1.9, 1.6],   // viewport-heights of scroll per flight
+  holdStart: 0.6, holdEnd: 0.4, linger: 0.55,
+  scenes: [
+    { frame: 'Project Brief', short: 'Brief', stage: 'Project planning', accent: '#0d99ff',
+      title: 'The Brief.', body: 'Every great website starts with a clear goal. I learn what you need and shape the right web experience for your audience.',
+      tags: ['Project goals', 'Site structure', 'Audience needs'],
+      cursor: [62, 58], note: 'New website brief received' },
+    { frame: 'Page Structure', short: 'Structure', stage: 'Frontend architecture', accent: '#ffb547',
+      title: 'A Clear Structure.', body: 'I consider how people use your site so each page feels clear, useful and easy to navigate.',
+      tags: ['Semantic HTML', 'Reusable components', 'Accessible markup'],
+      cursor: [47, 64], note: 'Keep the page clear and easy to scan.' },
+    { frame: 'Responsive Layout', short: 'Responsive', stage: 'Responsive development', accent: '#4f8cff',
+      title: 'Every Screen Fits.', body: 'I plan the pages and navigation to help visitors find what they need and take the next step.',
+      tags: ['Flexible layouts', 'CSS grid & flexbox', 'Mobile-first'],
+      cursor: [66, 70], note: 'Every page should guide the next step.' },
+    { frame: 'Interactive Details', short: 'Details', stage: 'JavaScript interactions', accent: '#a0a7b4',
+      title: 'Made to Respond.', body: 'I build the page structure first, then refine the layout and content for desktop and mobile.',
+      tags: ['Interactive features', 'Functional details', 'Useful feedback'],
+      cursor: [47, 50], note: 'Start with the structure, then refine.' },
+    { frame: 'Quality Check', short: 'Quality', stage: 'Testing & refinement', accent: '#ffcd29',
+      title: 'Ready for Every Browser.', body: 'I check the experience across screen sizes, browsers and interactions, then refine the details.',
+      tags: ['Cross-browser checks', 'Performance review', 'Bug fixes'],
+      cursor: [43, 48], note: 'Checking this interaction on mobile.' },
+    { frame: 'Visual Polish', short: 'Polish', stage: 'Frontend styling', accent: '#9747ff',
+      title: 'The Details Matter.', body: 'I bring the design to life with polished visuals, responsive layouts and purposeful motion.',
+      tags: ['Modern styling', 'Consistent components', 'Smooth interactions'],
+      cursor: [60, 46], note: 'Consistent styling across every page.' },
+    { frame: 'Launch', short: 'Launch', stage: 'Deployment & launch', accent: '#14ae5c',
+      title: 'Live on the Web.', body: 'I deliver clean, maintainable code and a finished website ready to launch.',
+      tags: ['Deployment', 'Final review', 'Launch support'],
+      cursor: [63, 84], note: 'Tested, polished and ready to launch.',
+      cta: true },
+  ],
+};
+
+// posters = the film's own seam frames (so poster -> video is pixel-identical)
+HAMADA_FILM.scenes.forEach((s, k) => { s.still = `still-${k + 1}.jpg`; });
+
+/* ⚑ PLACEHOLDER web projects — replace with real projects, numbers and links. */
+window.HAMADA_WORK = [
+  { name: 'Nilepay', kind: 'Fintech · Website concept', img: 'portfolio-fintech.svg', bg: '#0f2a2e',
+    line: 'A confident fintech landing page for a modern payments platform, built around clear product features and a strong signup flow.',
+    metric: 'React', metricLabel: 'responsive frontend', role: 'Frontend development · Responsive UI' },
+  { name: 'Sufra', kind: 'Food · Restaurant website', img: 'portfolio-food.svg', bg: '#c4552b',
+    line: 'A warm, colorful restaurant website featuring a simple menu, local flavors and an easy path to order.',
+    metric: 'Mobile', metricLabel: 'first experience', role: 'Web development · Menu · Responsive layout' },
+  { name: 'Maison Kemet', kind: 'Fashion · E-commerce concept', img: 'portfolio-fashion.svg', bg: '#cdbfa8',
+    line: 'A refined fashion storefront with editorial imagery, product discovery and a calm, considered visual style.',
+    metric: 'E-commerce', metricLabel: 'storefront', role: 'Frontend development · Product pages · UI' },
+  { name: 'Orbit', kind: 'Technology · SaaS website', img: 'portfolio-saas.svg', bg: '#2a1a5e',
+    line: 'A bold SaaS product site introducing a data platform through a clear dashboard preview and focused calls to action.',
+    metric: 'Next.js', metricLabel: 'web experience', role: 'Frontend development · Dashboard UI · Components' },
+];
+</script>
+<script src="site.js"></script>
+<script src="film.js"></script>
+</body>
+</html>
